@@ -232,22 +232,19 @@ function getNumberingPlan(countryMetadata, globalMetadataObject) {
 		numberingPlans.set(globalMetadataObject.metadata, plans)
 	}
 	let numberingPlan = plans.get(countryMetadata)
-	// Rebuilt when the metadata's version was changed in place, as a new plan would have been.
-	if (!numberingPlan || !hasSameVersion(numberingPlan, globalMetadataObject)) {
+	// Rebuilt when the metadata's version changed in place, since a plan reads its layout from the version.
+	if (!numberingPlan || numberingPlan.metadataVersion !== globalMetadataObject.metadata.version) {
 		numberingPlan = new NumberingPlan(countryMetadata, globalMetadataObject)
 		plans.set(countryMetadata, numberingPlan)
 	}
 	return numberingPlan
 }
 
-function hasSameVersion(a, b) {
-	return a.v1 === b.v1 && a.v2 === b.v2 && a.v3 === b.v3 && a.v4 === b.v4
-}
-
 class NumberingPlan {
 	constructor(metadata, globalMetadataObject) {
 		this.globalMetadataObject = globalMetadataObject
 		this.metadata = metadata
+		this.metadataVersion = globalMetadataObject.metadata.version
 		setVersion.call(this, globalMetadataObject.metadata)
 	}
 
@@ -297,7 +294,7 @@ class NumberingPlan {
 	// E.g. "RU" and "KZ", "US" and "CA".
 	formats() {
 		const formats = this._getFormats(this.metadata) || this._getFormats(this.getDefaultCountryMetadataForRegion()) || []
-		// Rebuilt when the metadata they wrap was replaced in place, as new views would have been.
+		// Rebuilt when the metadata they wrap was replaced in place.
 		if (!this._formats || this._formats.length !== formats.length || this._formats.some((format, i) => format._format !== formats[i])) {
 			this._formats = formats.map(_ => new Format(_, this))
 		}
@@ -372,7 +369,7 @@ class NumberingPlan {
 			if (!this._types) {
 				this._types = new Map()
 			}
-			// Rebuilt when the metadata it wraps was replaced in place, as a new view would have been.
+			// Rebuilt when the metadata it wraps was replaced in place.
 			if (!this._types.has(type) || this._types.get(type).type !== typeMetadata) {
 				this._types.set(type, new Type(typeMetadata, this))
 			}

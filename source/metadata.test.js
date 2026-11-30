@@ -26,6 +26,8 @@ describe('metadata', () => {
 		const US = customMetadata.countries.US
 		const numberingPlan = () => new Metadata(customMetadata).selectNumberingPlan('US').numberingPlan
 		const replacePattern = (patternMetadata, pattern) => [pattern, ...patternMetadata.slice(1)]
+		const heldMetadata = new Metadata(customMetadata)
+		heldMetadata.selectNumberingPlan('US')
 
 		expect(numberingPlan().type('MOBILE').pattern()).not.to.equal('1')
 		expect(numberingPlan().formats()[0].pattern()).not.to.equal('1')
@@ -42,6 +44,7 @@ describe('metadata', () => {
 
 		// The version changed: metadata of version 2 keeps the national number pattern at index 1.
 		customMetadata.version = 2
+		expect(heldMetadata.selectNumberingPlan('US').numberingPlan.nationalNumberPattern()).to.equal(US[1])
 		expect(numberingPlan().nationalNumberPattern()).to.equal(US[1])
 	})
 
