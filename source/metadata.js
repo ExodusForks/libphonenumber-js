@@ -85,12 +85,12 @@ export default class Metadata {
 			if (!this.hasCountry(countryCode)) {
 				throw new Error(`Unknown country: ${countryCode}`)
 			}
-			this.numberingPlan = new NumberingPlan(this.getCountryMetadata(countryCode), this)
+			this.numberingPlan = getNumberingPlan(this.getCountryMetadata(countryCode), this)
 		} else if (callingCode) {
 			if (!this.hasCallingCode(callingCode)) {
 				throw new Error(`Unknown calling code: ${callingCode}`)
 			}
-			this.numberingPlan = new NumberingPlan(this.getNumberingPlanMetadata(callingCode), this)
+			this.numberingPlan = getNumberingPlan(this.getNumberingPlanMetadata(callingCode), this)
 		} else {
 			this.numberingPlan = undefined
 		}
@@ -219,6 +219,23 @@ export default class Metadata {
 	hasSelectedNumberingPlan() {
 		return this.numberingPlan !== undefined
 	}
+}
+
+// A numbering plan only reads its country's metadata, so one per country and metadata object is enough: parsing a number selects one about 14 times.
+const numberingPlans = new WeakMap()
+
+function getNumberingPlan(countryMetadata, globalMetadataObject) {
+	let plans = numberingPlans.get(globalMetadataObject.metadata)
+	if (!plans) {
+		plans = new WeakMap()
+		numberingPlans.set(globalMetadataObject.metadata, plans)
+	}
+	let numberingPlan = plans.get(countryMetadata)
+	if (!numberingPlan) {
+		numberingPlan = new NumberingPlan(countryMetadata, globalMetadataObject)
+		plans.set(countryMetadata, numberingPlan)
+	}
+	return numberingPlan
 }
 
 class NumberingPlan {

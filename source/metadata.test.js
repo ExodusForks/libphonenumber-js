@@ -12,6 +12,14 @@ describe('metadata', () => {
 		expect(type(FR.type('FIXED_LINE'))).to.equal('undefined')
 	})
 
+	it('should reuse one numbering plan per country and metadata', () => {
+		const numberingPlan = new Metadata(metadata).selectNumberingPlan('US').numberingPlan
+		expect(new Metadata(metadata).selectNumberingPlan('US').numberingPlan).to.equal(numberingPlan)
+		expect(new Metadata(metadata).selectNumberingPlan('1').numberingPlan).to.equal(numberingPlan)
+		expect(new Metadata(metadata).selectNumberingPlan('CA').numberingPlan).not.to.equal(numberingPlan)
+		expect(new Metadata(metadataV4).selectNumberingPlan('US').numberingPlan).not.to.equal(numberingPlan)
+	})
+
 	it('should validate country', () => {
 		const thrower = () => new Metadata(metadata).country('RUS')
 		expect(thrower).to.throw('Unknown country')
