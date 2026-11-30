@@ -222,6 +222,7 @@ export default class Metadata {
 }
 
 // A numbering plan only reads its country's metadata, so one per country and metadata object is enough: parsing a number selects one about 14 times.
+// Its format and type views are built once for the same reason.
 const numberingPlans = new WeakMap()
 
 function getNumberingPlan(countryMetadata, globalMetadataObject) {
@@ -290,8 +291,12 @@ class NumberingPlan {
 	// formats are all stored in the "main" country for that region.
 	// E.g. "RU" and "KZ", "US" and "CA".
 	formats() {
-		const formats = this._getFormats(this.metadata) || this._getFormats(this.getDefaultCountryMetadataForRegion()) || []
-		return formats.map(_ => new Format(_, this))
+		if (!this._formats) {
+			const formats = this._getFormats(this.metadata) || this._getFormats(this.getDefaultCountryMetadataForRegion()) || []
+			this._formats = formats.map(_ => new Format(_, this))
+		}
+		// A new array each time, so a caller can't change the shared one.
+		return this._formats.slice()
 	}
 
 	nationalPrefix() {
@@ -356,9 +361,13 @@ class NumberingPlan {
 	}
 
 	type(type) {
-		if (this.hasTypes() && getType(this.types(), type)) {
-			return new Type(getType(this.types(), type), this)
+		if (!this._types) {
+			this._types = new Map()
 		}
+		if (!this._types.has(type)) {
+			this._types.set(type, this.hasTypes() && getType(this.types(), type) ? new Type(getType(this.types(), type), this) : undefined)
+		}
+		return this._types.get(type)
 	}
 
 	ext() {

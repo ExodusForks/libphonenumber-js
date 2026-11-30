@@ -20,6 +20,20 @@ describe('metadata', () => {
 		expect(new Metadata(metadataV4).selectNumberingPlan('US').numberingPlan).not.to.equal(numberingPlan)
 	})
 
+	it('should reuse the format and type views of a numbering plan', () => {
+		const numberingPlan = new Metadata(metadata).selectNumberingPlan('US').numberingPlan
+		const formats = numberingPlan.formats()
+		expect(numberingPlan.formats()).not.to.equal(formats)
+		expect(numberingPlan.formats()).to.deep.equal(formats)
+		expect(numberingPlan.formats()[0]).to.equal(formats[0])
+		formats.pop()
+		expect(numberingPlan.formats().length).to.equal(formats.length + 1)
+		expect(numberingPlan.type('MOBILE')).to.equal(numberingPlan.type('MOBILE'))
+		expect(numberingPlan.type('MOBILE').pattern()).to.be.a('string')
+		expect(numberingPlan.type('toString')).to.be.undefined
+		expect(new Metadata(metadata).selectNumberingPlan('FR').numberingPlan.type('FIXED_LINE')).to.be.undefined
+	})
+
 	it('should validate country', () => {
 		const thrower = () => new Metadata(metadata).country('RUS')
 		expect(thrower).to.throw('Unknown country')
