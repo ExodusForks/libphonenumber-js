@@ -1,5 +1,6 @@
 import Metadata from '../metadata.js'
 import { VALID_DIGITS } from '../constants.js'
+import getRegExp from './getRegExp.js'
 
 const CAPTURING_DIGIT_PATTERN = new RegExp('([' + VALID_DIGITS + '])')
 
@@ -10,7 +11,7 @@ export default function stripIddPrefix(number, country, callingCode, metadata) {
 	// Check if the number is IDD-prefixed.
 	const countryMetadata = new Metadata(metadata)
 	countryMetadata.selectNumberingPlan(country, callingCode)
-	const IDDPrefixPattern = new RegExp(countryMetadata.IDDPrefix())
+	const IDDPrefixPattern = getRegExp(countryMetadata.IDDPrefix())
 	if (number.search(IDDPrefixPattern) !== 0) {
 		return
 	}

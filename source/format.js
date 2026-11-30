@@ -4,6 +4,7 @@
 // https://github.com/googlei18n/libphonenumber/commits/master/javascript/i18n/phonenumbers/phonenumberutil.js
 
 import matchesEntirely from './helpers/matchesEntirely.js'
+import getRegExp from './helpers/getRegExp.js'
 import formatNationalNumberUsingFormat from './helpers/formatNationalNumberUsingFormat.js'
 import Metadata, { getCountryCallingCode } from './metadata.js'
 import getIddPrefix from './helpers/getIddPrefix.js'
@@ -151,7 +152,7 @@ export function chooseFormatForNumber(availableFormats, nationalNumber) {
 			// The last leading_digits_pattern is used here, as it is the most detailed
 			const lastLeadingDigitsPattern = format.leadingDigitsPatterns()[format.leadingDigitsPatterns().length - 1]
 			// If leading digits don't match then move on to the next phone number format
-			if (nationalNumber.search(lastLeadingDigitsPattern) !== 0) {
+			if (nationalNumber.search(getRegExp(lastLeadingDigitsPattern)) !== 0) {
 				return false
 			}
 		}
