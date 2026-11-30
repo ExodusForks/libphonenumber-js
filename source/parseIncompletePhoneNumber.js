@@ -23,7 +23,10 @@ export default function parseIncompletePhoneNumber(string) {
 	// (the ones consisting of four bytes) but digits
 	// (including non-European ones) don't fall into that range
 	// so such "exotic" characters would be discarded anyway.
-	for (const character of string.split('')) {
+	// An index loop, because a transpiled `for ... of` goes through an iterator helper, which costs more than the work.
+	const characters = string.split('')
+	for (let i = 0; i < characters.length; i++) {
+		const character = characters[i]
 		result += parsePhoneNumberCharacter(character, result) || ''
 	}
 	return result
