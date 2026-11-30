@@ -42,6 +42,15 @@ describe('metadata', () => {
 		expect(numberingPlan().type('MOBILE').pattern()).to.equal('2')
 		expect(numberingPlan().formats()[0].pattern()).to.equal('2')
 
+		// A format appended to the list.
+		US[4].push(replacePattern(US[4][0], '3'))
+		expect(numberingPlan().formats().length).to.equal(US[4].length)
+
+		// Canada has no formats of its own: it follows the ones of the United States.
+		expect(new Metadata(customMetadata).selectNumberingPlan('CA').numberingPlan.formats()[0].pattern()).to.equal('2')
+		US[4][0] = replacePattern(US[4][0], '4')
+		expect(new Metadata(customMetadata).selectNumberingPlan('CA').numberingPlan.formats()[0].pattern()).to.equal('4')
+
 		// The version changed: metadata of version 2 keeps the national number pattern at index 1.
 		customMetadata.version = 2
 		expect(heldMetadata.selectNumberingPlan('US').numberingPlan.nationalNumberPattern()).to.equal(US[1])
