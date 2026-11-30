@@ -232,11 +232,16 @@ function getNumberingPlan(countryMetadata, globalMetadataObject) {
 		numberingPlans.set(globalMetadataObject.metadata, plans)
 	}
 	let numberingPlan = plans.get(countryMetadata)
-	if (!numberingPlan) {
+	// Rebuilt when the metadata's version was changed in place, as a new plan would have been.
+	if (!numberingPlan || !hasSameVersion(numberingPlan, globalMetadataObject)) {
 		numberingPlan = new NumberingPlan(countryMetadata, globalMetadataObject)
 		plans.set(countryMetadata, numberingPlan)
 	}
 	return numberingPlan
+}
+
+function hasSameVersion(a, b) {
+	return a.v1 === b.v1 && a.v2 === b.v2 && a.v3 === b.v3 && a.v4 === b.v4
 }
 
 class NumberingPlan {
@@ -291,8 +296,9 @@ class NumberingPlan {
 	// formats are all stored in the "main" country for that region.
 	// E.g. "RU" and "KZ", "US" and "CA".
 	formats() {
-		if (!this._formats) {
-			const formats = this._getFormats(this.metadata) || this._getFormats(this.getDefaultCountryMetadataForRegion()) || []
+		const formats = this._getFormats(this.metadata) || this._getFormats(this.getDefaultCountryMetadataForRegion()) || []
+		// Rebuilt when the metadata they wrap was replaced in place, as new views would have been.
+		if (!this._formats || this._formats.length !== formats.length || this._formats.some((format, i) => format._format !== formats[i])) {
 			this._formats = formats.map(_ => new Format(_, this))
 		}
 		// A new array each time, so a caller can't change the shared one.
@@ -361,13 +367,17 @@ class NumberingPlan {
 	}
 
 	type(type) {
-		if (!this._types) {
-			this._types = new Map()
+		const typeMetadata = this.hasTypes() && getType(this.types(), type)
+		if (typeMetadata) {
+			if (!this._types) {
+				this._types = new Map()
+			}
+			// Rebuilt when the metadata it wraps was replaced in place, as a new view would have been.
+			if (!this._types.has(type) || this._types.get(type).type !== typeMetadata) {
+				this._types.set(type, new Type(typeMetadata, this))
+			}
+			return this._types.get(type)
 		}
-		if (!this._types.has(type)) {
-			this._types.set(type, this.hasTypes() && getType(this.types(), type) ? new Type(getType(this.types(), type), this) : undefined)
-		}
-		return this._types.get(type)
 	}
 
 	ext() {

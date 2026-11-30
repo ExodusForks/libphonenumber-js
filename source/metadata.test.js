@@ -18,6 +18,31 @@ describe('metadata', () => {
 		expect(new Metadata(metadata).selectNumberingPlan('1').numberingPlan).to.equal(numberingPlan)
 		expect(new Metadata(metadata).selectNumberingPlan('CA').numberingPlan).not.to.equal(numberingPlan)
 		expect(new Metadata(metadataV4).selectNumberingPlan('US').numberingPlan).not.to.equal(numberingPlan)
+		expect(new Metadata({ ...metadata }).selectNumberingPlan('US').numberingPlan).not.to.equal(numberingPlan)
+	})
+
+	it('should follow metadata changed in place after a numbering plan was used', () => {
+		const customMetadata = JSON.parse(JSON.stringify(metadata))
+		const US = customMetadata.countries.US
+		const numberingPlan = () => new Metadata(customMetadata).selectNumberingPlan('US').numberingPlan
+		const replacePattern = (patternMetadata, pattern) => [pattern, ...patternMetadata.slice(1)]
+
+		expect(numberingPlan().type('MOBILE').pattern()).not.to.equal('1')
+		expect(numberingPlan().formats()[0].pattern()).not.to.equal('1')
+
+		// The type and format lists replaced, then one type and one format.
+		US[11] = US[11].map(type => type && replacePattern(type, '1'))
+		US[4] = US[4].map(format => replacePattern(format, '1'))
+		expect(numberingPlan().type('MOBILE').pattern()).to.equal('1')
+		expect(numberingPlan().formats()[0].pattern()).to.equal('1')
+		US[11][1] = replacePattern(US[11][1], '2')
+		US[4][0] = replacePattern(US[4][0], '2')
+		expect(numberingPlan().type('MOBILE').pattern()).to.equal('2')
+		expect(numberingPlan().formats()[0].pattern()).to.equal('2')
+
+		// The version changed: metadata of version 2 keeps the national number pattern at index 1.
+		customMetadata.version = 2
+		expect(numberingPlan().nationalNumberPattern()).to.equal(US[1])
 	})
 
 	it('should reuse the format and type views of a numbering plan', () => {
