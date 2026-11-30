@@ -45,6 +45,8 @@ describe('getRegExp', () => {
 	it('should not compile any RegExp for a number whose patterns were compiled before', () => {
 		const numbers = [
 			['+1 213 373 4253'],
+			['+1 416 234 5678'],
+			['+7 701 234 5678'],
 			['8 (800) 555-35-35', 'RU'],
 			['07911 123456', 'GB'],
 			['0011 61 2 1234 5678', 'AU'],
