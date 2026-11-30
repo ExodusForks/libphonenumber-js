@@ -40,6 +40,11 @@ describe('parseIncompletePhoneNumber', () => {
 		expect(parseIncompletePhoneNumber('+٤٤٢٣٢٣٢٣٤')).to.equal('+442323234')
 	})
 
+	it('should accept a `+` that follows punctuation and drop one that follows a digit', () => {
+		expect(parseIncompletePhoneNumber(' (+7 800) 555')).to.equal('+7800555')
+		expect(parseIncompletePhoneNumber('2+7')).to.equal('27')
+	})
+
 	it('should work with a new `context` argument in `parsePhoneNumberCharacter()` function (international number)', () => {
 		let stopped = false
 
