@@ -57,6 +57,17 @@ describe('metadata', () => {
 		expect(numberingPlan().nationalNumberPattern()).to.equal(US[1])
 	})
 
+	it('should not share a numbering plan made for a Metadata older than the version', () => {
+		const customMetadata = JSON.parse(JSON.stringify(metadata))
+		delete customMetadata.version
+		const heldMetadata = new Metadata(customMetadata)
+		customMetadata.version = 4
+		heldMetadata.selectNumberingPlan('CA')
+		// Canada has no formats of its own: its plan reads those of the United States through the Metadata that made it.
+		const formats = new Metadata(customMetadata).selectNumberingPlan('CA').numberingPlan.formats()
+		expect(formats.length).to.equal(customMetadata.countries.US[4].length)
+	})
+
 	it('should reuse the format and type views of a numbering plan', () => {
 		const numberingPlan = new Metadata(metadata).selectNumberingPlan('US').numberingPlan
 		const formats = numberingPlan.formats()

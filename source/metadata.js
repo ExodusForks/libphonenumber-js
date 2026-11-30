@@ -221,19 +221,24 @@ export default class Metadata {
 	}
 }
 
-// A numbering plan only reads its country's metadata, so one per country and metadata object is enough: parsing a number selects one about 14 times.
-// Its format and type views are built once for the same reason.
+// A plan reads its country's metadata, the version and, through the Metadata that made it, its region's main country, so Metadata
+// objects made at the current version share one per country, views included: parsing a number selects one about 14 times.
 const numberingPlans = new WeakMap()
 
 function getNumberingPlan(countryMetadata, globalMetadataObject) {
+	const { version } = globalMetadataObject.metadata
+	// A Metadata made before the version changed in place reads the old layout: it gets its own plan, as before.
+	if (globalMetadataObject.metadataVersion !== version) {
+		return new NumberingPlan(countryMetadata, globalMetadataObject)
+	}
 	let plans = numberingPlans.get(globalMetadataObject.metadata)
 	if (!plans) {
 		plans = new WeakMap()
 		numberingPlans.set(globalMetadataObject.metadata, plans)
 	}
 	let numberingPlan = plans.get(countryMetadata)
-	// Rebuilt when the metadata's version changed in place, since a plan reads its layout from the version.
-	if (!numberingPlan || numberingPlan.metadataVersion !== globalMetadataObject.metadata.version) {
+	// Rebuilt when the version changed in place.
+	if (!numberingPlan || numberingPlan.metadataVersion !== version) {
 		numberingPlan = new NumberingPlan(countryMetadata, globalMetadataObject)
 		plans.set(countryMetadata, numberingPlan)
 	}
@@ -244,7 +249,6 @@ class NumberingPlan {
 	constructor(metadata, globalMetadataObject) {
 		this.globalMetadataObject = globalMetadataObject
 		this.metadata = metadata
-		this.metadataVersion = globalMetadataObject.metadata.version
 		setVersion.call(this, globalMetadataObject.metadata)
 	}
 
@@ -546,6 +550,7 @@ export function isSupportedCountry(country, metadata) {
 
 function setVersion(metadata) {
 	const { version } = metadata
+	this.metadataVersion = version
 	if (typeof version === 'number') {
 		this.v1 = version === 1
 		this.v2 = version === 2
