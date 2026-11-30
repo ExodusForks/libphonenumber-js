@@ -227,7 +227,7 @@ const numberingPlans = new WeakMap()
 
 function getNumberingPlan(countryMetadata, globalMetadataObject) {
 	const { version } = globalMetadataObject.metadata
-	// A Metadata made before the version changed in place reads the old layout: it gets its own plan, as before.
+	// A Metadata made before the version changed in place keeps its old flags, and a plan calls back into it: not shared.
 	if (globalMetadataObject.metadataVersion !== version) {
 		return new NumberingPlan(countryMetadata, globalMetadataObject)
 	}
