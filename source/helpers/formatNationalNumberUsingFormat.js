@@ -1,4 +1,5 @@
 import applyInternationalSeparatorStyle from './applyInternationalSeparatorStyle.js'
+import getRegExp from './getRegExp.js'
 
 // This was originally set to $1 but there are some countries for which the
 // first group is not used in the national pattern (e.g. Argentina) so the $1
@@ -17,7 +18,7 @@ export default function formatNationalNumberUsingFormat(
 	}
 ) {
 	const formattedNumber = number.replace(
-		new RegExp(format.pattern()),
+		getRegExp(format.pattern()),
 		useInternationalFormat
 			? format.internationalFormat()
 			: (

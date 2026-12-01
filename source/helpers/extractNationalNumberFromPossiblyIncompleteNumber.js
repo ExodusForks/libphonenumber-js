@@ -1,3 +1,5 @@
+import getRegExp from './getRegExp.js'
+
 /**
  * Strips any national prefix (such as 0, 1) present in a
  * (possibly incomplete) number provided.
@@ -16,7 +18,7 @@ export default function extractNationalNumberFromPossiblyIncompleteNumber(number
 		// See METADATA.md for the description of
 		// `national_prefix_for_parsing` and `national_prefix_transform_rule`.
 		// Attempt to parse the first digits as a national prefix.
-		const prefixPattern = new RegExp('^(?:' + metadata.numberingPlan.nationalPrefixForParsing() + ')')
+		const prefixPattern = getRegExp('^(?:' + metadata.numberingPlan.nationalPrefixForParsing() + ')')
 		const prefixMatch = prefixPattern.exec(number)
 		if (prefixMatch) {
 			let nationalNumber
