@@ -1,5 +1,7 @@
 import { VALID_PUNCTUATION } from '../constants.js'
 
+const PUNCTUATION_PATTERN = new RegExp(`[${VALID_PUNCTUATION}]+`, 'g')
+
 // Removes brackets and replaces dashes with spaces.
 //
 // E.g. "(999) 111-22-33" -> "999 111 22 33"
@@ -31,5 +33,5 @@ import { VALID_PUNCTUATION } from '../constants.js'
 // so hyphens can be safely replaced with spaces without losing any legibility.
 //
 export default function applyInternationalSeparatorStyle(formattedNumber) {
-	return formattedNumber.replace(new RegExp(`[${VALID_PUNCTUATION}]+`, 'g'), ' ').trim()
+	return formattedNumber.replace(PUNCTUATION_PATTERN, ' ').trim()
 }

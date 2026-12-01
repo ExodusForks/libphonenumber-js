@@ -1,5 +1,6 @@
 import Metadata from '../metadata.js'
 import getNumberType from './getNumberType.js'
+import getRegExp from './getRegExp.js'
 
 // Returns the exact country that the `nationalPhoneNumber` belongs to
 // in cases of ambiguity, i.e. when multiple countries share the same "country calling code".
@@ -23,7 +24,7 @@ export default function getCountryByNationalNumber(nationalPhoneNumber, {
 		// because of the intended use of that feature.
 		if (metadata.leadingDigits()) {
 			if (nationalPhoneNumber &&
-				nationalPhoneNumber.search(metadata.leadingDigits()) === 0) {
+				nationalPhoneNumber.search(getRegExp(metadata.leadingDigits())) === 0) {
 				return country
 			}
 		}

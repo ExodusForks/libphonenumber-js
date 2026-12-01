@@ -1,6 +1,6 @@
 {
   "name": "@exodus/libphonenumber-js",
-  "version": "1.12.23-rc.3",
+  "version": "1.12.23-rc.4",
   "description": "A simpler (and smaller) rewrite of Google Android's libphonenumber library in javascript",
   "main": "index.js",
   "module": "index.js",
