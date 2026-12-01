@@ -1,24 +1,10 @@
 import parseIncompletePhoneNumber, { parsePhoneNumberCharacter } from './parseIncompletePhoneNumber.js'
 
 describe('parseIncompletePhoneNumber', () => {
-	it('should fix `for ... of` loop coverage', () => {
-		// For some weird reason, "istanbul" doesn't know how to properly cover
-		// a `for ... of` loop that has been transpiled with Babel.
-		// For some reason, it attempts to cover the `for ... of` polyfill coode too,
-		// meaning that it complains if that polyfill's edge case is not covered.
-		// This test case works around that weird bug by covering that edge case of the polyfill.
-		//
-		// When it runs `npm test` command, it does so without `babel` transpilation,
-		// so the error is gonna be "string.split is not a function or its return value is not iterable".
-		//
-		// When it runs `npm run test-coverage` command, it does so with `babel` transpilation,
-		// so the error is gonna be "Invalid attempt to iterate non-iterable instance.".
-		//
-		expect(() => {
-			parseIncompletePhoneNumber({
-				split: () => 123
-			})
-		}).to.throw(/(not iterable|non-iterable)/)
+	it('should throw for input that is not a string', () => {
+		expect(() => parseIncompletePhoneNumber(123)).to.throw()
+		expect(() => parseIncompletePhoneNumber(['1', '2'])).to.throw()
+		expect(() => parseIncompletePhoneNumber(undefined)).to.throw()
 	})
 
 	it('should parse phone number character', () => {
@@ -52,6 +38,11 @@ describe('parseIncompletePhoneNumber', () => {
 
 		// Parses non-European digits.
 		expect(parseIncompletePhoneNumber('+٤٤٢٣٢٣٢٣٤')).to.equal('+442323234')
+	})
+
+	it('should accept a `+` that follows punctuation and drop one that follows a digit', () => {
+		expect(parseIncompletePhoneNumber(' (+7 800) 555')).to.equal('+7800555')
+		expect(parseIncompletePhoneNumber('2+7')).to.equal('27')
 	})
 
 	it('should work with a new `context` argument in `parsePhoneNumberCharacter()` function (international number)', () => {
