@@ -12,6 +12,76 @@ describe('metadata', () => {
 		expect(type(FR.type('FIXED_LINE'))).to.equal('undefined')
 	})
 
+	it('should reuse one numbering plan per country and metadata', () => {
+		const numberingPlan = new Metadata(metadata).selectNumberingPlan('US').numberingPlan
+		expect(new Metadata(metadata).selectNumberingPlan('US').numberingPlan).to.equal(numberingPlan)
+		expect(new Metadata(metadata).selectNumberingPlan('1').numberingPlan).to.equal(numberingPlan)
+		expect(new Metadata(metadata).selectNumberingPlan('CA').numberingPlan).not.to.equal(numberingPlan)
+		expect(new Metadata(metadataV4).selectNumberingPlan('US').numberingPlan).not.to.equal(numberingPlan)
+		expect(new Metadata({ ...metadata }).selectNumberingPlan('US').numberingPlan).not.to.equal(numberingPlan)
+	})
+
+	it('should follow metadata changed in place after a numbering plan was used', () => {
+		const customMetadata = JSON.parse(JSON.stringify(metadata))
+		const US = customMetadata.countries.US
+		const numberingPlan = () => new Metadata(customMetadata).selectNumberingPlan('US').numberingPlan
+		const replacePattern = (patternMetadata, pattern) => [pattern, ...patternMetadata.slice(1)]
+		const heldMetadata = new Metadata(customMetadata)
+		heldMetadata.selectNumberingPlan('US')
+
+		expect(numberingPlan().type('MOBILE').pattern()).not.to.equal('1')
+		expect(numberingPlan().formats()[0].pattern()).not.to.equal('1')
+
+		// The type and format lists replaced, then one type and one format.
+		US[11] = US[11].map(type => type && replacePattern(type, '1'))
+		US[4] = US[4].map(format => replacePattern(format, '1'))
+		expect(numberingPlan().type('MOBILE').pattern()).to.equal('1')
+		expect(numberingPlan().formats()[0].pattern()).to.equal('1')
+		US[11][1] = replacePattern(US[11][1], '2')
+		US[4][0] = replacePattern(US[4][0], '2')
+		expect(numberingPlan().type('MOBILE').pattern()).to.equal('2')
+		expect(numberingPlan().formats()[0].pattern()).to.equal('2')
+
+		// A format appended to the list.
+		US[4].push(replacePattern(US[4][0], '3'))
+		expect(numberingPlan().formats().length).to.equal(US[4].length)
+
+		// Canada has no formats of its own: it follows the ones of the United States.
+		expect(new Metadata(customMetadata).selectNumberingPlan('CA').numberingPlan.formats()[0].pattern()).to.equal('2')
+		US[4][0] = replacePattern(US[4][0], '4')
+		expect(new Metadata(customMetadata).selectNumberingPlan('CA').numberingPlan.formats()[0].pattern()).to.equal('4')
+
+		// The version changed: metadata of version 2 keeps the national number pattern at index 1.
+		customMetadata.version = 2
+		expect(heldMetadata.selectNumberingPlan('US').numberingPlan.nationalNumberPattern()).to.equal(US[1])
+		expect(numberingPlan().nationalNumberPattern()).to.equal(US[1])
+	})
+
+	it('should not share a numbering plan made for a Metadata older than the version', () => {
+		const customMetadata = JSON.parse(JSON.stringify(metadata))
+		delete customMetadata.version
+		const heldMetadata = new Metadata(customMetadata)
+		customMetadata.version = 4
+		heldMetadata.selectNumberingPlan('CA')
+		// Canada has no formats of its own: its plan reads those of the United States through the Metadata that made it.
+		const formats = new Metadata(customMetadata).selectNumberingPlan('CA').numberingPlan.formats()
+		expect(formats.length).to.equal(customMetadata.countries.US[4].length)
+	})
+
+	it('should reuse the format and type views of a numbering plan', () => {
+		const numberingPlan = new Metadata(metadata).selectNumberingPlan('US').numberingPlan
+		const formats = numberingPlan.formats()
+		expect(numberingPlan.formats()).not.to.equal(formats)
+		expect(numberingPlan.formats()).to.deep.equal(formats)
+		expect(numberingPlan.formats()[0]).to.equal(formats[0])
+		formats.pop()
+		expect(numberingPlan.formats().length).to.equal(formats.length + 1)
+		expect(numberingPlan.type('MOBILE')).to.equal(numberingPlan.type('MOBILE'))
+		expect(numberingPlan.type('MOBILE').pattern()).to.be.a('string')
+		expect(numberingPlan.type('toString')).to.be.undefined
+		expect(new Metadata(metadata).selectNumberingPlan('FR').numberingPlan.type('FIXED_LINE')).to.be.undefined
+	})
+
 	it('should validate country', () => {
 		const thrower = () => new Metadata(metadata).country('RUS')
 		expect(thrower).to.throw('Unknown country')

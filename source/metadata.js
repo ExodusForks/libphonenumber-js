@@ -85,12 +85,12 @@ export default class Metadata {
 			if (!this.hasCountry(countryCode)) {
 				throw new Error(`Unknown country: ${countryCode}`)
 			}
-			this.numberingPlan = new NumberingPlan(this.getCountryMetadata(countryCode), this)
+			this.numberingPlan = getNumberingPlan(this.getCountryMetadata(countryCode), this)
 		} else if (callingCode) {
 			if (!this.hasCallingCode(callingCode)) {
 				throw new Error(`Unknown calling code: ${callingCode}`)
 			}
-			this.numberingPlan = new NumberingPlan(this.getNumberingPlanMetadata(callingCode), this)
+			this.numberingPlan = getNumberingPlan(this.getNumberingPlanMetadata(callingCode), this)
 		} else {
 			this.numberingPlan = undefined
 		}
@@ -221,6 +221,30 @@ export default class Metadata {
 	}
 }
 
+// A plan reads its country's metadata, the version and, through the Metadata that made it, its region's main country, so Metadata
+// objects made at the current version share one per country, views included: parsing a number selects one about 14 times.
+const numberingPlans = new WeakMap()
+
+function getNumberingPlan(countryMetadata, globalMetadataObject) {
+	const { version } = globalMetadataObject.metadata
+	// A Metadata made before the version changed in place keeps its old flags, and a plan calls back into it: not shared.
+	if (globalMetadataObject.metadataVersion !== version) {
+		return new NumberingPlan(countryMetadata, globalMetadataObject)
+	}
+	let plans = numberingPlans.get(globalMetadataObject.metadata)
+	if (!plans) {
+		plans = new WeakMap()
+		numberingPlans.set(globalMetadataObject.metadata, plans)
+	}
+	let numberingPlan = plans.get(countryMetadata)
+	// Rebuilt when the version changed in place.
+	if (!numberingPlan || numberingPlan.metadataVersion !== version) {
+		numberingPlan = new NumberingPlan(countryMetadata, globalMetadataObject)
+		plans.set(countryMetadata, numberingPlan)
+	}
+	return numberingPlan
+}
+
 class NumberingPlan {
 	constructor(metadata, globalMetadataObject) {
 		this.globalMetadataObject = globalMetadataObject
@@ -274,7 +298,12 @@ class NumberingPlan {
 	// E.g. "RU" and "KZ", "US" and "CA".
 	formats() {
 		const formats = this._getFormats(this.metadata) || this._getFormats(this.getDefaultCountryMetadataForRegion()) || []
-		return formats.map(_ => new Format(_, this))
+		// Rebuilt when the metadata they wrap was replaced in place.
+		if (!this._formats || this._formats.length !== formats.length || this._formats.some((format, i) => format._format !== formats[i])) {
+			this._formats = formats.map(_ => new Format(_, this))
+		}
+		// A new array each time, so a caller can't change the shared one.
+		return this._formats.slice()
 	}
 
 	nationalPrefix() {
@@ -339,8 +368,16 @@ class NumberingPlan {
 	}
 
 	type(type) {
-		if (this.hasTypes() && getType(this.types(), type)) {
-			return new Type(getType(this.types(), type), this)
+		const typeMetadata = this.hasTypes() && getType(this.types(), type)
+		if (typeMetadata) {
+			if (!this._types) {
+				this._types = new Map()
+			}
+			// Rebuilt when the metadata it wraps was replaced in place.
+			if (!this._types.has(type) || this._types.get(type).type !== typeMetadata) {
+				this._types.set(type, new Type(typeMetadata, this))
+			}
+			return this._types.get(type)
 		}
 	}
 
@@ -513,6 +550,7 @@ export function isSupportedCountry(country, metadata) {
 
 function setVersion(metadata) {
 	const { version } = metadata
+	this.metadataVersion = version
 	if (typeof version === 'number') {
 		this.v1 = version === 1
 		this.v2 = version === 2
